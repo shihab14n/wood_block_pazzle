@@ -1,8 +1,8 @@
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>উড ব্লক পাজল</title>
+  <title>Wood Block Puzzle</title>
   <style>
     :root {
       --bg: #120d09;
@@ -88,12 +88,12 @@
   <div class="app">
     <header>
       <div class="brand">
-        <h1>উড ব্লক পাজল</h1>
-        <small>লাইন মিলে গেলে ক্লিয়ার হবে</small>
+        <h1>Wood Block Puzzle</h1>
+        <small>Clear full rows or columns</small>
       </div>
       <div class="scores">
-        <div class="pill"><span>স্কোর</span><strong id="score">০</strong></div>
-        <div class="pill"><span>সেরা</span><strong id="best">০</strong></div>
+        <div class="pill"><span>Your score</span><strong id="score">0</strong></div>
+        <div class="pill"><span>Highest score</span><strong id="best">0</strong></div>
       </div>
     </header>
 
@@ -109,7 +109,7 @@
 
     <div class="footer">
       
-      <button id="restart">আবার শুরু করুন</button>
+      <button id="restart">Restart</button>
       <div class="credit">DEVELOPER: SHEIKH SHIHAB</div>
     </div>
   </div>
@@ -118,15 +118,15 @@
 
   <div class="overlay" id="over">
     <div class="card">
-      <h2>খেলা শেষ!</h2>
-      <p id="overText">আপনার স্কোর: ০</p>
-      <button id="playAgain">আবার খেলুন</button>
+      <h2>Game Over!</h2>
+      <p id="overText">Your score: 0</p>
+      <button id="playAgain">Play Again</button>
     </div>
   </div>
 
   <script>
-    const BN = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
-    const toBn = n => String(n).replace(/\d/g, d => BN[d]);
+    
+    const toBn = n => String(n);
 
     const SIZE = 8;
     const boardCanvas = document.getElementById('board');
@@ -311,7 +311,7 @@
       const lines = fullRows.length + fullCols.length;
       if (lines > 0) {
         score += lines * 100 * lines;
-        statusEl.textContent = `${toBn(lines)}টি লাইন ক্লিয়ার!`;
+        if (statusEl) statusEl.textContent = `${lines} line${lines > 1 ? "s" : ""} cleared!`;
         if (window.PremiumSFX && typeof window.PremiumSFX.clear === 'function') {
           window.PremiumSFX.clear(lines);
         } else if (typeof playWood === 'function') {
@@ -341,12 +341,12 @@
     }
 
     function updateScores() {
-      scoreEl.textContent = toBn(score);
+      scoreEl.textContent = String(score);
       if (score > best) {
         best = score;
         localStorage.setItem('wood_best', String(best));
       }
-      bestEl.textContent = toBn(best);
+      bestEl.textContent = String(best);
     }
 
     function getBoardTarget(clientX, clientY, piece) {
@@ -411,12 +411,14 @@
           clearLines();
           refillIfEmpty();
           updateScores();
+          renderBoard();
+          renderTray();
         }
         drag = null;
         renderBoard();
         renderTray();
         if (!hasAnyMove()) {
-          overText.textContent = `আপনার স্কোর: ${toBn(score)}`;
+          overText.textContent = `Your score: ${score}`;
           overEl.classList.add('show');
         }
       };
@@ -429,7 +431,7 @@
       grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
       tray = [makePiece(), makePiece(), makePiece()];
       score = 0;
-      statusEl.textContent = '';
+      if (statusEl) statusEl.textContent = '';
       overEl.classList.remove('show');
       updateScores();
       resizeAll();
@@ -548,8 +550,8 @@
   }
 
   function parseBnNum(txt) {
-    const map = {"০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9"};
-    const norm = (txt || "").replace(/[০-৯]/g, d => map[d]).replace(/[^0-9]/g, "");
+    const map = {"0":"0","1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7":"7","8":"8","9":"9"};
+    const norm = (txt || "").replace(/[0-9]/g, d => map[d]).replace(/[^0-9]/g, "");
     return norm ? Number(norm) : null;
   }
 
