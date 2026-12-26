@@ -1,0 +1,436 @@
+mkdir -p ~/wood-block/www && cd ~/wood-block
+cat <<'EOF' > www/index.html
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>উড ব্লক পাজল</title>
+  <style>
+    :root {
+      --bg: #120d09;
+      --panel: #1f1610;
+      --border: #3a291d;
+      --wood-light: #d69e66;
+      --wood-dark: #8c5828;
+      --text: #fef3c7;
+      --muted: #cbb396;
+      --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at top, #241810, var(--bg) 70%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Hind Siliguri", sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      width: 100%; height: 100%; max-width: 480px; margin: 0 auto;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 12px 14px 16px; gap: 10px;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 10px 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 900; color: #fbbf24; }
+    .brand small { color: var(--muted); font-size: 11px; }
+    .scores { display: flex; gap: 8px; }
+    .pill {
+      background: #140e0a; border: 1px solid var(--border);
+      border-radius: 12px; padding: 6px 12px; text-align: center; min-width: 72px;
+    }
+    .pill span { display: block; font-size: 10px; color: var(--muted); }
+    .pill strong { font-size: 16px; font-weight: 900; }
+    .board-wrap {
+      position: relative; width: 100%; aspect-ratio: 1 / 1;
+      background: var(--panel); border: 2px solid var(--border);
+      border-radius: 20px; padding: 10px;
+      box-shadow: inset 0 2px 12px rgba(0,0,0,0.6), 0 14px 30px rgba(0,0,0,0.45);
+    }
+    canvas#board { width: 100%; height: 100%; display: block; border-radius: 12px; touch-action: none; }
+    .tray {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; padding: 10px; min-height: 108px;
+    }
+    .slot {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      background: #150f0b; border: 1px dashed #3d2c1f; border-radius: 14px;
+      min-height: 86px; touch-action: none;
+    }
+    canvas.piece { width: 100%; height: 86px; display: block; pointer-events: none; }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .status { font-size: 12px; color: var(--muted); }
+    button {
+      border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 800; font-size: 13px;
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #1b1106; cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    .overlay {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(8, 5, 3, 0.78); backdrop-filter: blur(6px); z-index: 30; padding: 20px;
+    }
+    .overlay.show { display: flex; }
+    .card {
+      width: 100%; max-width: 340px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 22px; padding: 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .card h2 { margin: 0 0 6px; color: #fbbf24; font-size: 24px; }
+    .card p { margin: 0 0 18px; color: var(--muted); }
+    #dragGhost {
+      position: fixed; pointer-events: none; z-index: 50; display: none;
+      transform: translate(-50%, -85%); filter: drop-shadow(0 16px 24px rgba(0,0,0,0.65));
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>উড ব্লক পাজল</h1>
+        <small>লাইন মিলে গেলে ক্লিয়ার হবে</small>
+      </div>
+      <div class="scores">
+        <div class="pill"><span>স্কোর</span><strong id="score">০</strong></div>
+        <div class="pill"><span>সেরা</span><strong id="best">০</strong></div>
+      </div>
+    </header>
+
+    <div class="board-wrap">
+      <canvas id="board"></canvas>
+    </div>
+
+    <div class="tray" id="tray">
+      <div class="slot" data-idx="0"><canvas class="piece"></canvas></div>
+      <div class="slot" data-idx="1"><canvas class="piece"></canvas></div>
+      <div class="slot" data-idx="2"><canvas class="piece"></canvas></div>
+    </div>
+
+    <div class="footer">
+      <div class="status" id="status">ব্লক টেনে বোর্ডে বসান</div>
+      <button id="restart">নতুন খেলা</button>
+      <div class="credit" style="font-size:11px;font-weight:700;color:#fbbf24;opacity:0.85;">DEVELOPER SHEIKH SHIHAB</div>
+    </div>
+  </div>
+
+  <canvas id="dragGhost"></canvas>
+
+  <div class="overlay" id="over">
+    <div class="card">
+      <h2>খেলা শেষ!</h2>
+      <p id="overText">আপনার স্কোর: ০</p>
+      <button id="playAgain">আবার খেলুন</button>
+    </div>
+  </div>
+
+  <script>
+    const BN = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const toBn = n => String(n).replace(/\d/g, d => BN[d]);
+
+    const SIZE = 8;
+    const boardCanvas = document.getElementById('board');
+    const bCtx = boardCanvas.getContext('2d');
+    const ghostCanvas = document.getElementById('dragGhost');
+    const gCtx = ghostCanvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const statusEl = document.getElementById('status');
+    const overEl = document.getElementById('over');
+    const overText = document.getElementById('overText');
+
+    const SHAPES = [
+      [[1]],
+      [[1,1]], [[1],[1]],
+      [[1,1,1]], [[1],[1],[1]],
+      [[1,1],[1,1]],
+      [[1,0],[1,0],[1,1]],
+      [[0,1],[0,1],[1,1]],
+      [[1,1,1],[0,1,0]],
+      [[1,1,0],[0,1,1]],
+      [[0,1,1],[1,1,0]],
+      [[1,1,1,1]], [[1],[1],[1],[1]],
+      [[1,1,1],[1,1,1],[1,1,1]]
+    ];
+
+    const PALETTES = [
+      ['#eab308', '#a16207'],
+      ['#f97316', '#9a3412'],
+      ['#d97706', '#78350f'],
+      ['#ca8a04', '#713f12'],
+      ['#ea580c', '#7c2d12']
+    ];
+
+    let grid = [];
+    let tray = [null, null, null];
+    let score = 0;
+    let best = Number(localStorage.getItem('wood_best') || 0);
+    let boardMetrics = { x: 0, y: 0, cell: 40, dpr: 1 };
+    let drag = null;
+    let audioCtx = null;
+
+    function playWood(freq = 240, dur = 0.07) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function makePiece() {
+      const matrix = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      const [c1, c2] = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+      return { matrix, c1, c2 };
+    }
+
+    function drawWoodCell(ctx, x, y, size, c1, c2, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const r = Math.max(4, size * 0.16);
+      const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(x + 1, y + 1, size - 2, size - 2, r);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,248,220,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function resizeAll() {
+      const rect = boardCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      boardCanvas.width = Math.round(rect.width * dpr);
+      boardCanvas.height = Math.round(rect.height * dpr);
+      boardMetrics = { x: 0, y: 0, cell: boardCanvas.width / SIZE, dpr };
+      renderBoard();
+      renderTray();
+    }
+
+    function renderBoard(preview = null) {
+      const { cell } = boardMetrics;
+      const w = boardCanvas.width;
+      bCtx.clearRect(0, 0, w, w);
+
+      bCtx.fillStyle = '#291c13';
+      bCtx.fillRect(0, 0, w, w);
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const x = c * cell, y = r * cell;
+          bCtx.fillStyle = '#1b120c';
+          bCtx.beginPath();
+          bCtx.roundRect(x + 2, y + 2, cell - 4, cell - 4, Math.max(4, cell * 0.14));
+          bCtx.fill();
+
+          if (grid[r][c]) {
+            drawWoodCell(bCtx, x + 1, y + 1, cell - 2, grid[r][c].c1, grid[r][c].c2);
+          }
+        }
+      }
+
+      if (preview) {
+        const { row, col, piece, ok } = preview;
+        piece.matrix.forEach((line, r) => line.forEach((v, c) => {
+          if (!v) return;
+          const tr = row + r, tc = col + c;
+          if (tr >= 0 && tr < SIZE && tc >= 0 && tc < SIZE) {
+            bCtx.save();
+            bCtx.fillStyle = ok ? 'rgba(34,197,94,0.34)' : 'rgba(239,68,68,0.28)';
+            bCtx.beginPath();
+            bCtx.roundRect(tc * cell + 2, tr * cell + 2, cell - 4, cell - 4, Math.max(4, cell * 0.14));
+            bCtx.fill();
+            bCtx.restore();
+          }
+        }));
+      }
+    }
+
+    function renderTray() {
+      document.querySelectorAll('.slot').forEach(slot => {
+        const idx = Number(slot.dataset.idx);
+        const cnv = slot.querySelector('canvas.piece');
+        const rect = slot.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        cnv.width = Math.max(1, Math.round((rect.width - 12) * dpr));
+        cnv.height = Math.max(1, Math.round(78 * dpr));
+        const ctx = cnv.getContext('2d');
+        ctx.clearRect(0, 0, cnv.width, cnv.height);
+
+        const p = tray[idx];
+        if (!p) return;
+        const rows = p.matrix.length, cols = p.matrix[0].length;
+        const cell = Math.min(cnv.width / (cols + 0.6), cnv.height / (rows + 0.4), 24 * dpr);
+        const ox = (cnv.width - cols * cell) / 2;
+        const oy = (cnv.height - rows * cell) / 2;
+
+        p.matrix.forEach((line, r) => line.forEach((v, c) => {
+          if (v) drawWoodCell(ctx, ox + c * cell, oy + r * cell, cell, p.c1, p.c2, drag && drag.idx === idx ? 0.25 : 1);
+        }));
+      });
+    }
+
+    function canPlace(piece, row, col) {
+      for (let r = 0; r < piece.matrix.length; r++) {
+        for (let c = 0; c < piece.matrix[r].length; c++) {
+          if (!piece.matrix[r][c]) continue;
+          const tr = row + r, tc = col + c;
+          if (tr < 0 || tr >= SIZE || tc < 0 || tc >= SIZE || grid[tr][tc]) return false;
+        }
+      }
+      return true;
+    }
+
+    function clearLines() {
+      const fullRows = [], fullCols = [];
+      for (let r = 0; r < SIZE; r++) if (grid[r].every(Boolean)) fullRows.push(r);
+      for (let c = 0; c < SIZE; c++) {
+        let ok = true;
+        for (let r = 0; r < SIZE; r++) if (!grid[r][c]) { ok = false; break; }
+        if (ok) fullCols.push(c);
+      }
+      fullRows.forEach(r => { for (let c = 0; c < SIZE; c++) grid[r][c] = null; });
+      fullCols.forEach(c => { for (let r = 0; r < SIZE; r++) grid[r][c] = null; });
+      const lines = fullRows.length + fullCols.length;
+      if (lines > 0) {
+        score += lines * 100 * lines;
+        statusEl.textContent = `${toBn(lines)}টি লাইন ক্লিয়ার!`;
+        playWood(420, 0.14);
+      }
+    }
+
+    function hasAnyMove() {
+      const active = tray.filter(Boolean);
+      if (!active.length) return true;
+      for (const p of active) {
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (canPlace(p, r, c)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function refillIfEmpty() {
+      if (tray.every(x => x === null)) {
+        tray = [makePiece(), makePiece(), makePiece()];
+      }
+    }
+
+    function updateScores() {
+      scoreEl.textContent = toBn(score);
+      if (score > best) {
+        best = score;
+        localStorage.setItem('wood_best', String(best));
+      }
+      bestEl.textContent = toBn(best);
+    }
+
+    function getBoardTarget(clientX, clientY, piece) {
+      const rect = boardCanvas.getBoundingClientRect();
+      const cellCss = rect.width / SIZE;
+      const rows = piece.matrix.length, cols = piece.matrix[0].length;
+      const x = clientX - rect.left - (cols * cellCss) / 2;
+      const y = clientY - rect.top - (rows * cellCss) / 2 - cellCss * 0.6;
+      const col = Math.round(x / cellCss);
+      const row = Math.round(y / cellCss);
+      return { row, col, ok: canPlace(piece, row, col) };
+    }
+
+    function drawGhost(piece, x, y) {
+      const cellCss = boardCanvas.getBoundingClientRect().width / SIZE;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const rows = piece.matrix.length, cols = piece.matrix[0].length;
+      ghostCanvas.width = Math.ceil(cols * cellCss * dpr);
+      ghostCanvas.height = Math.ceil(rows * cellCss * dpr);
+      ghostCanvas.style.width = `${cols * cellCss}px`;
+      ghostCanvas.style.height = `${rows * cellCss}px`;
+      ghostCanvas.style.left = `${x}px`;
+      ghostCanvas.style.top = `${y}px`;
+      ghostCanvas.style.display = 'block';
+      const cell = cellCss * dpr;
+      gCtx.clearRect(0, 0, ghostCanvas.width, ghostCanvas.height);
+      piece.matrix.forEach((line, r) => line.forEach((v, c) => {
+        if (v) drawWoodCell(gCtx, c * cell, r * cell, cell, piece.c1, piece.c2, 0.96);
+      }));
+    }
+
+    document.querySelectorAll('.slot').forEach(slot => {
+      slot.addEventListener('pointerdown', e => {
+        const idx = Number(slot.dataset.idx);
+        if (!tray[idx]) return;
+        e.preventDefault();
+        slot.setPointerCapture(e.pointerId);
+        drag = { idx, piece: tray[idx] };
+        renderTray();
+        drawGhost(drag.piece, e.clientX, e.clientY);
+      });
+
+      slot.addEventListener('pointermove', e => {
+        if (!drag || drag.idx !== Number(slot.dataset.idx)) return;
+        drawGhost(drag.piece, e.clientX, e.clientY);
+        const t = getBoardTarget(e.clientX, e.clientY, drag.piece);
+        renderBoard({ ...t, piece: drag.piece });
+      });
+
+      const finish = e => {
+        if (!drag || drag.idx !== Number(slot.dataset.idx)) return;
+        ghostCanvas.style.display = 'none';
+        const t = getBoardTarget(e.clientX, e.clientY, drag.piece);
+        if (t.ok) {
+          let placed = 0;
+          drag.piece.matrix.forEach((line, r) => line.forEach((v, c) => {
+            if (v) { grid[t.row + r][t.col + c] = { c1: drag.piece.c1, c2: drag.piece.c2 }; placed++; }
+          }));
+          score += placed * 10;
+          tray[drag.idx] = null;
+          playWood(260, 0.07);
+          clearLines();
+          refillIfEmpty();
+          updateScores();
+        }
+        drag = null;
+        renderBoard();
+        renderTray();
+        if (!hasAnyMove()) {
+          overText.textContent = `আপনার স্কোর: ${toBn(score)}`;
+          overEl.classList.add('show');
+        }
+      };
+
+      slot.addEventListener('pointerup', finish);
+      slot.addEventListener('pointercancel', finish);
+    });
+
+    function newGame() {
+      grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      tray = [makePiece(), makePiece(), makePiece()];
+      score = 0;
+      statusEl.textContent = 'ব্লক টেনে বোর্ডে বসান';
+      overEl.classList.remove('show');
+      updateScores();
+      resizeAll();
+    }
+
+    document.getElementById('restart').addEventListener('click', newGame);
+    document.getElementById('playAgain').addEventListener('click', newGame);
+    window.addEventListener('resize', resizeAll);
+    newGame();
+  </script>
+</body>
+</html>
+EOF
+python -m http.server 8080 -d www
