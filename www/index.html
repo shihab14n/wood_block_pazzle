@@ -83,7 +83,7 @@
       transform: translate(-50%, -85%); filter: drop-shadow(0 16px 24px rgba(0,0,0,0.65));
     }
   </style>
-<style>html,body{height:auto!important;min-height:100dvh!important;overflow-y:auto!important;padding-bottom:36px!important;box-sizing:border-box!important;}.credit{margin-top:8px!important;padding-bottom:12px!important;text-align:center!important;display:block!important;}</style></head>
+</head>
 <body>
   <div class="app">
     <header>
@@ -110,7 +110,7 @@
     <div class="footer">
       
       <button id="restart">আবার শুরু করুন</button>
-      <div class="credit" style="font-size:11px;font-weight:700;color:#fbbf24;opacity:0.85;">DEVELOPER: SHEIKH SHIHAB</div>
+      <div class="credit">DEVELOPER: SHEIKH SHIHAB</div>
     </div>
   </div>
 
@@ -154,11 +154,10 @@
     ];
 
     const PALETTES = [
-      ['#eab308', '#a16207'],
-      ['#f97316', '#9a3412'],
-      ['#d97706', '#78350f'],
-      ['#ca8a04', '#713f12'],
-      ['#ea580c', '#7c2d12']
+      ['#dc2626', '#6b0f0f'], // Deep Wood Red
+      ['#2563eb', '#132a6e'], // Deep Wood Blue
+      ['#16a34a', '#0a4722'], // Deep Wood Green
+      ['#eab308', '#7a4b04'], // Deep Wood Yellow
     ];
 
     let grid = [];
@@ -214,6 +213,7 @@
       boardMetrics = { x: 0, y: 0, cell: boardCanvas.width / SIZE, dpr };
       renderBoard();
       renderTray();
+          requestAnimationFrame(() => { renderBoard(); renderTray(); });
     }
 
     function renderBoard(preview = null) {
@@ -292,19 +292,31 @@
 
     function clearLines() {
       const fullRows = [], fullCols = [];
-      for (let r = 0; r < SIZE; r++) if (grid[r].every(Boolean)) fullRows.push(r);
+      for (let r = 0; r < SIZE; r++) {
+        if (grid[r] && grid[r].every(v => v !== null && v !== undefined)) fullRows.push(r);
+      }
       for (let c = 0; c < SIZE; c++) {
         let ok = true;
-        for (let r = 0; r < SIZE; r++) if (!grid[r][c]) { ok = false; break; }
+        for (let r = 0; r < SIZE; r++) {
+          if (!grid[r] || grid[r][c] === null || grid[r][c] === undefined) { ok = false; break; }
+        }
         if (ok) fullCols.push(c);
       }
-      fullRows.forEach(r => { for (let c = 0; c < SIZE; c++) grid[r][c] = null; });
-      fullCols.forEach(c => { for (let r = 0; r < SIZE; r++) grid[r][c] = null; });
+      for (const r of fullRows) {
+        for (let c = 0; c < SIZE; c++) grid[r][c] = null;
+      }
+      for (const c of fullCols) {
+        for (let r = 0; r < SIZE; r++) grid[r][c] = null;
+      }
       const lines = fullRows.length + fullCols.length;
       if (lines > 0) {
         score += lines * 100 * lines;
         statusEl.textContent = `${toBn(lines)}টি লাইন ক্লিয়ার!`;
-        playWood(420, 0.14);
+        if (window.PremiumSFX && typeof window.PremiumSFX.clear === 'function') {
+          window.PremiumSFX.clear(lines);
+        } else if (typeof playWood === 'function') {
+          playWood(420, 0.14);
+        }
       }
     }
 
@@ -324,6 +336,7 @@
     function refillIfEmpty() {
       if (tray.every(x => x === null)) {
         tray = [makePiece(), makePiece(), makePiece()];
+        renderTray();
       }
     }
 
@@ -427,108 +440,41 @@
     window.addEventListener('resize', resizeAll);
     newGame();
   </script>
-<!-- SHIHAB_WOOD_UNIFIED_PATCH -->
-<style id="shihab-unified-style">
-  :root {
-    --wood-red-1: #991b1b;
-    --wood-red-2: #5c0d0d;
-    --wood-blue-1: #1d4ed8;
-    --wood-blue-2: #0f256e;
-    --wood-green-1: #15803d;
-    --wood-green-2: #083b1c;
-    --wood-gold-1: #ca8a04;
-    --wood-gold-2: #6b4200;
-  }
-
-  html, body {
-    height: auto !important;
-    min-height: 100dvh !important;
-    overflow-y: auto !important;
-    padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
-    box-sizing: border-box !important;
-  }
-
-  .bottom-bar, .footer-bar, .controls, .footer-controls, footer {
+<!-- SHIHAB_CANVAS_FINAL -->
+<style id="shihab-canvas-style">
+  .footer {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 10px !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
   }
-
-  #restart, button[id*="restart"], .restart-btn, [class*="restart"] {
-    display: block !important;
-    margin: 0 auto !important;
-  }
-
-  .credit, [class*="credit"], .dev-badge {
+  #restart { margin: 0 auto !important; }
+  .credit {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    margin: 6px auto 0 auto !important;
-    padding: 8px 22px !important;
+    margin: 0 auto !important;
+    padding: 6px 20px !important;
     border-radius: 999px !important;
-    background: rgba(34, 24, 15, 0.92) !important;
-    border: 1px solid rgba(245, 196, 48, 0.35) !important;
-    color: #f5c430 !important;
-    font-size: 12px !important;
+    background: rgba(34, 24, 15, 0.94) !important;
+    border: 1px solid rgba(251, 191, 36, 0.42) !important;
+    color: #fbbf24 !important;
+    font-size: 11px !important;
     font-weight: 800 !important;
-    letter-spacing: 0.8px !important;
-    text-transform: uppercase !important;
-    text-align: center !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+    letter-spacing: 0.7px !important;
+    opacity: 1 !important;
   }
+  </style>
 
-  .deep-wood-red {
-    background: linear-gradient(145deg, #c22525 0%, var(--wood-red-1) 52%, var(--wood-red-2) 100%) !important;
-    border-color: rgba(254, 202, 202, 0.35) !important;
-    box-shadow: inset 0 2px 3px rgba(255,255,255,0.22), inset 0 -3px 5px rgba(0,0,0,0.55), 0 3px 8px rgba(0,0,0,0.45) !important;
-  }
-  .deep-wood-blue {
-    background: linear-gradient(145deg, #2563eb 0%, var(--wood-blue-1) 52%, var(--wood-blue-2) 100%) !important;
-    border-color: rgba(191, 219, 254, 0.35) !important;
-    box-shadow: inset 0 2px 3px rgba(255,255,255,0.22), inset 0 -3px 5px rgba(0,0,0,0.55), 0 3px 8px rgba(0,0,0,0.45) !important;
-  }
-  .deep-wood-green {
-    background: linear-gradient(145deg, #16a34a 0%, var(--wood-green-1) 52%, var(--wood-green-2) 100%) !important;
-    border-color: rgba(187, 247, 208, 0.35) !important;
-    box-shadow: inset 0 2px 3px rgba(255,255,255,0.22), inset 0 -3px 5px rgba(0,0,0,0.55), 0 3px 8px rgba(0,0,0,0.45) !important;
-  }
-  .deep-wood-yellow {
-    background: linear-gradient(145deg, #eab308 0%, var(--wood-gold-1) 52%, var(--wood-gold-2) 100%) !important;
-    border-color: rgba(254, 240, 138, 0.38) !important;
-    box-shadow: inset 0 2px 3px rgba(255,255,255,0.25), inset 0 -3px 5px rgba(0,0,0,0.55), 0 3px 8px rgba(0,0,0,0.45) !important;
-  }
-
-  #sfx-toggle-btn {
-    position: fixed;
-    top: calc(10px + env(safe-area-inset-top));
-    right: 12px;
-    z-index: 9999;
-    background: rgba(34, 24, 15, 0.92);
-    color: #f5c430;
-    border: 1px solid rgba(245, 196, 48, 0.45);
-    border-radius: 999px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: 0.4px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(6px);
-  }
-</style>
-
-<button id="sfx-toggle-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
-
-<script id="shihab-unified-script">
+<script id="shihab-canvas-script">
 (() => {
-  if (window.__shihabUnifiedLoaded) return;
-  window.__shihabUnifiedLoaded = true;
+  if (window.__shihabCanvasFinal) return;
+  window.__shihabCanvasFinal = true;
 
-  // --- Premium Web Audio Wood SFX ---
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, muted = false, lastPlaceAt = 0, lastScore = null, lastClearAt = 0;
+  let ctx = null, muted = false, lastPlaceAt = 0, lastClearAt = 0;
 
   function ensureCtx() {
     if (!AudioCtx) return null;
@@ -537,7 +483,7 @@
     return ctx;
   }
 
-  function woodHit(freq = 220, dur = 0.11, peak = 0.24, punch = 1.48) {
+  function woodHit(freq = 210, dur = 0.13, peak = 0.42, punch = 1.58) {
     if (muted) return;
     const c = ensureCtx();
     if (!c) return;
@@ -558,45 +504,34 @@
 
     band.type = "bandpass";
     band.frequency.setValueAtTime(freq * 2.2, now);
-    band.Q.setValueAtTime(3.2, now);
+    band.Q.setValueAtTime(3.0, now);
 
-    overGain.gain.setValueAtTime(peak * 0.25, now);
-    overGain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 0.55);
+    overGain.gain.setValueAtTime(peak * 0.34, now);
+    overGain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 0.6);
 
     gain.gain.setValueAtTime(0.0008, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.006);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
 
-    osc.connect(band);
-    over.connect(overGain);
-    overGain.connect(band);
-    band.connect(gain);
-    gain.connect(c.destination);
+    osc.connect(band); over.connect(overGain); overGain.connect(band);
+    band.connect(gain); gain.connect(c.destination);
 
-    osc.start(now);
-    over.start(now);
-    osc.stop(now + dur + 0.02);
-    over.stop(now + dur + 0.02);
+    osc.start(now); over.start(now);
+    osc.stop(now + dur + 0.02); over.stop(now + dur + 0.02);
   }
 
   const SFX = {
-    pickup: () => woodHit(320, 0.05, 0.09, 1.18),
-    place:  () => woodHit(195, 0.12, 0.25, 1.52),
+    pickup: () => woodHit(330, 0.06, 0.22, 1.2),
+    place:  () => woodHit(195, 0.13, 0.45, 1.6),
     clear:  (n = 1) => {
       const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
-      const count = Math.min(Math.max(n, 1), 5);
-      for (let i = 0; i < count; i++) {
-        setTimeout(() => woodHit(notes[i], 0.19, 0.18, 1.14), i * 65);
+      for (let i = 0; i < Math.min(Math.max(n, 1), 5); i++) {
+        setTimeout(() => woodHit(notes[i], 0.2, 0.34, 1.15), i * 65);
       }
-    },
-    record: () => {
-      [587.33, 783.99, 1046.5].forEach((f, i) =>
-        setTimeout(() => woodHit(f, 0.22, 0.16, 1.1), i * 80)
-      );
     },
     gameOver: () => {
       [392.0, 349.23, 311.13, 261.63].forEach((f, i) =>
-        setTimeout(() => woodHit(f, 0.21, 0.15, 1.05), i * 110)
+        setTimeout(() => woodHit(f, 0.22, 0.30, 1.05), i * 110)
       );
     }
   };
@@ -612,99 +547,18 @@
     });
   }
 
-  // --- Deep 4-Color Wood Block Themes ---
-  const PALETTE = ["deep-wood-red", "deep-wood-blue", "deep-wood-green", "deep-wood-yellow"];
-  function pickThemeByCount(count) {
-    if (count <= 2) return "deep-wood-yellow";
-    if (count === 3) return "deep-wood-green";
-    if (count <= 5) return "deep-wood-blue";
-    return "deep-wood-red";
-  }
-  function clearThemes(el) {
-    PALETTE.forEach((c) => el.classList.remove(c));
+  function parseBnNum(txt) {
+    const map = {"০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9"};
+    const norm = (txt || "").replace(/[০-৯]/g, d => map[d]).replace(/[^0-9]/g, "");
+    return norm ? Number(norm) : null;
   }
 
-  function applyPieceColors() {
-    const traySelectors = [
-      ".piece", ".block-piece", ".tray-piece", ".shape",
-      "[data-piece]", "[class*='piece']", "[class*='tray'] > div"
-    ];
-    const seen = new Set();
+  let lastScore = null;
+  const scoreEl = document.getElementById("score");
+  const overEl = document.getElementById("over");
 
-    document.querySelectorAll(traySelectors.join(",")).forEach((piece) => {
-      if (seen.has(piece)) return;
-      const cells = piece.querySelectorAll(".cell, .tile, .block, .sq, div");
-      const filledCells = Array.from(cells).filter((c) => {
-        if (c === piece) return false;
-        const rect = c.getBoundingClientRect();
-        const st = getComputedStyle(c);
-        const hasBg = st.backgroundColor && st.backgroundColor !== "rgba(0, 0, 0, 0)" && st.backgroundColor !== "transparent";
-        return rect.width > 6 && rect.height > 6 && (hasBg || c.dataset.filled === "1" || c.classList.contains("filled"));
-      });
-      const count = filledCells.length || piece.children.length;
-      if (count < 1 || count > 16) return;
-
-      const theme = pickThemeByCount(count);
-      piece.dataset.woodTheme = theme;
-      seen.add(piece);
-
-      filledCells.forEach((cell) => {
-        clearThemes(cell);
-        cell.classList.add(theme);
-        cell.dataset.woodTheme = theme;
-      });
-    });
-
-    document.querySelectorAll(".cell.filled, .tile.filled, .grid-cell.filled, [data-filled='1'], [class*='cell'].active, [class*='cell'].occupied").forEach((cell) => {
-      if (!PALETTE.some((c) => cell.classList.contains(c))) {
-        const t = cell.dataset.woodTheme || window.__activeWoodTheme || "deep-wood-red";
-        clearThemes(cell);
-        cell.classList.add(t);
-      }
-    });
-  }
-
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target && e.target.id === "sfx-toggle-btn") return;
-    ensureCtx();
-
-    const piece = e.target && e.target.closest("[data-wood-theme], .piece, [class*='piece']");
-    if (piece && piece.dataset.woodTheme) {
-      window.__activeWoodTheme = piece.dataset.woodTheme;
-    }
-
-    const t = e.target;
-    if (t && (t.closest("button") || t.id === "restart")) {
-      SFX.pickup();
-      return;
-    }
-    const now = Date.now();
-    if (now - lastPlaceAt > 120) {
-      lastPlaceAt = now;
-      SFX.place();
-    }
-  }, { passive: true });
-
-  function readScore() {
-    const txt = document.body ? (document.body.innerText || "") : "";
-    const m = txt.match(/(?:স্কোর|Score)[^0-9]*([0-9]+)/i);
-    return m ? parseInt(m[1], 10) : null;
-  }
-
-  const obs = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      if (m.type === "attributes" && m.target && m.target.nodeType === 1) {
-        const el = m.target;
-        const cls = el.className || "";
-        if (typeof cls === "string" && (cls.includes("filled") || cls.includes("active") || cls.includes("occupied"))) {
-          if (!PALETTE.some((c) => el.classList.contains(c))) {
-            el.classList.add(window.__activeWoodTheme || "deep-wood-red");
-          }
-        }
-      }
-    }
-
-    const cur = readScore();
+  setInterval(() => {
+    const cur = scoreEl ? parseBnNum(scoreEl.textContent) : null;
     if (cur !== null && lastScore !== null && cur > lastScore) {
       const diff = cur - lastScore;
       const now = Date.now();
@@ -714,33 +568,30 @@
       }
     }
     if (cur !== null) lastScore = cur;
-
-    const txt = document.body ? (document.body.innerText || "").toLowerCase() : "";
-    if ((txt.includes("game over") || txt.includes("গেম ওভার")) && !window.__sfxGameOverPlayed) {
-      window.__sfxGameOverPlayed = true;
+    if (overEl && getComputedStyle(overEl).display !== "none" && !window.__sfxOverPlayed) {
+      window.__sfxOverPlayed = true;
       SFX.gameOver();
     } else if (cur === 0) {
-      window.__sfxGameOverPlayed = false;
+      window.__sfxOverPlayed = false;
     }
+  }, 150);
 
-    applyPieceColors();
-  });
-
-  window.addEventListener("DOMContentLoaded", () => {
-    lastScore = readScore();
-    applyPieceColors();
-    if (document.body) {
-      obs.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["class", "style", "data-filled"]
-      });
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target && e.target.id === "sfx-toggle-btn") return;
+    ensureCtx();
+    if (e.target && e.target.closest("button")) {
+      SFX.pickup();
+      return;
     }
-  });
-  setInterval(applyPieceColors, 500);
+    const now = Date.now();
+    if (now - lastPlaceAt > 130) {
+      lastPlaceAt = now;
+      SFX.place();
+    }
+  }, { passive: true });
 })();
+
 </script>
-<!-- /SHIHAB_WOOD_UNIFIED_PATCH -->
+<!-- /SHIHAB_CANVAS_FINAL -->
 </body>
 </html>
